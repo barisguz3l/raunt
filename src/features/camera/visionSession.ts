@@ -73,6 +73,12 @@ export class VisionSession {
     }
   }
 
+  clearPose() {
+    if (!this.lastPose) return
+    this.lastPose = null
+    this.emit()
+  }
+
   private emit() {
     this.listeners.forEach((l) => l())
   }

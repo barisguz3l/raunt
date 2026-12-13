@@ -339,6 +339,13 @@ export function CoachSetupScreen({ kind, onBack, onStart }: Props) {
                 onChange={(v) => update({ opponent: v })}
               />
             )}
+            {kind === 'pad' && (
+              <div className="camera-pad-ready">
+                <strong>Kamerayı hazırlayalım</strong>
+                <span>{tr.camera.padReady}</span>
+                <small>{tr.camera.padPrivacy}</small>
+              </div>
+            )}
           </div>
         </>
       )}

@@ -9,6 +9,7 @@ import { settingsStore, useSettings } from '../../core/settings/settings'
 import { buildPlanTimeline, timelinePhrases, type WorkoutPlan } from './plan'
 import { ComboBand } from './ComboBand'
 import { PadScene } from '../pad/PadScene'
+import { CameraPadOverlay } from '../pad/CameraPadOverlay'
 import { CameraMirror } from '../camera/CameraMirror'
 import { VisionSession } from '../camera/visionSession'
 import { VisionSummary } from '../camera/VisionSummary'
@@ -115,12 +116,13 @@ export function ActiveWorkoutScreen({ plan, onClose, onRestart, onRetryAudio, cl
     return `${m.nameTr}: ${m.mistakes[s.round % m.mistakes.length]}`
   })()
   // Ayna: gölge boks, kombo, refleks ve zamanlayıcıda (torba/lapa/rutinde değil)
-  const mirrorAllowed = ['combo', 'shadow', 'reflex', 'timer'].includes(plan.kind)
+  const mirrorAllowed = ['combo', 'shadow', 'reflex', 'timer', 'pad'].includes(plan.kind)
   const [mirrorError, setMirrorError] = useState<string | null>(null)
-  const mirror = mirrorAllowed && settings.cameraMirror && !mirrorError
+  const [mirrorForcedOff, setMirrorForcedOff] = useState(false)
+  const mirror = mirrorAllowed && (plan.kind === 'pad' ? !mirrorForcedOff : settings.cameraMirror)
   // Yapay zekâ koç (aynada): tek oturum, çizelgeyle aynı saat
   const [vision] = useState(() => new VisionSession(() => settingsStore.get().voiceVolume > 0))
-  const ai = mirror && settings.poseAI
+  const ai = mirror && (plan.kind === 'pad' || settings.poseAI)
   const elapsedFn = useCallback(() => engine.elapsed(), [engine])
   const curStance =
     timeline.cues.some((c) => c.type === 'call' && c.comboId === 'move:switch' && c.round === s.round && c.t <= s.elapsed) && !between
@@ -188,6 +190,21 @@ export function ActiveWorkoutScreen({ plan, onClose, onRestart, onRetryAudio, cl
           ai={ai ? { session: vision, elapsed: elapsedFn, skeleton: settings.poseSkeleton } : undefined}
         />
       )}
+      {mirror && plan.coach?.pad && !paused && (() => {
+        const cue = between ? calls.next : (calls.current ?? undefined)
+        return (
+          <CameraPadOverlay
+            moves={cue ? cueMoves(store, cue.comboId) : []}
+            stance={curStance}
+            cueT={between ? undefined : cue?.t}
+            speakSec={cue?.speakSec}
+            elapsed={s.elapsed}
+            preview={between}
+            session={vision}
+            onHit={(label) => vision.show(`${label} hedefine ulaştın`, 'good', 0.5)}
+          />
+        )
+      })()}
       {ai && settings.ghostRival && coach && (
         <GhostRival
           session={vision}
@@ -206,7 +223,8 @@ export function ActiveWorkoutScreen({ plan, onClose, onRestart, onRetryAudio, cl
           aria-pressed={mirror}
           onClick={() => {
             setMirrorError(null)
-            void settingsStore.update({ cameraMirror: !mirror })
+            if (plan.kind === 'pad') setMirrorForcedOff(mirror)
+            else void settingsStore.update({ cameraMirror: !mirror })
           }}
         >
           {mirror ? tr.camera.toggleOn : tr.camera.toggle}
@@ -254,20 +272,16 @@ export function ActiveWorkoutScreen({ plan, onClose, onRestart, onRetryAudio, cl
           {plan.coach?.pad && !paused && (() => {
             const cue = between ? calls.next : (calls.current ?? undefined)
             return (
-              <PadScene
-                moves={cue ? cueMoves(store, cue.comboId) : []}
-                stance={
-                  timeline.cues.some((c) => c.type === 'call' && c.comboId === 'move:switch' && c.round === s.round && c.t <= s.elapsed) && !between
-                    ? settings.stance === 'orthodox'
-                      ? 'southpaw'
-                      : 'orthodox'
-                    : settings.stance
-                }
-                cueT={between ? undefined : cue?.t}
-                speakSec={cue?.speakSec}
-                elapsed={s.elapsed}
-                preview={between}
-              />
+              mirror ? null : (
+                <PadScene
+                  moves={cue ? cueMoves(store, cue.comboId) : []}
+                  stance={curStance}
+                  cueT={between ? undefined : cue?.t}
+                  speakSec={cue?.speakSec}
+                  elapsed={s.elapsed}
+                  preview={between}
+                />
+              )
             )
           })()}
           {coach && between && restTip && (

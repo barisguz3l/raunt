@@ -33,6 +33,8 @@ export function HuntScreen({ onClose }: { onClose: () => void }) {
     void audio.unlock()
     setPhase('loading')
     try {
+      if (!window.isSecureContext) throw new DOMException('HTTPS_REQUIRED', 'SecurityError')
+      if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('CAMERA_REQUIRED', 'NotSupportedError')
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
       stream.current = s
       if (video.current) {
@@ -45,7 +47,18 @@ export function HuntScreen({ onClose }: { onClose: () => void }) {
       setCount(3)
       setPhase('countdown')
     } catch (e) {
-      setError((e as Error).name === 'NotAllowedError' ? tr.camera.denied : tr.vision.error)
+      const name = (e as DOMException).name
+      setError(
+        name === 'SecurityError'
+          ? 'Lapa avı HTTPS üzerinden açılmalı.'
+          : name === 'NotAllowedError'
+            ? tr.camera.denied
+            : name === 'NotSupportedError'
+              ? tr.camera.unsupported
+              : name === 'NotReadableError'
+                ? tr.camera.inUse
+                : tr.vision.error,
+      )
       setPhase('error')
     }
   }

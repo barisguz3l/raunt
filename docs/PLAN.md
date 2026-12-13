@@ -6,7 +6,7 @@
 ## 1. Teknoloji
 | Katman | Seçim |
 |---|---|
-| Kod | React 18 + TypeScript + Vite; test: Vitest (+ Testing Library) |
+| Kod | React 19 + TypeScript + Vite; test: Vitest (+ Testing Library) |
 | Bağımlılık | Çalışma zamanında yalnızca React. Diğer her şey Web API'leri |
 | Çevrimdışı | Elle yazılmış service worker (tüm dosyalar + ses paketi önbellekte), manifest, `display: standalone` |
 | Veri | Sabit içerik: `seed/*.json` · Kullanıcı verisi: IndexedDB (sürümlü şema) + `navigator.storage.persist()` · JSON yedek dışa/içe aktarma (Web Share) |

@@ -159,6 +159,30 @@ Kullanıcı: "her şeyi baştan sona kontrol et, eksik/kötü görünen kalması
   - Ritim raundu, ustalık defteri ve "hocama göster" kartı sonraki sürüme bırakıldı.
 - Sürüm 1.0.0.
 
+## Kamera lapa tasarımı (13.12.2026)
+Plan:
+1. Lapa modu ön kamerayı varsayılan ve zorunlu kullanır; görüntü kaydedilmez veya cihaza ait sunucuya gönderilmez.
+2. Padler ekranda konuşulan hareketin ekran tarafına göre büyük, kontrastlı hedefler olarak ve kamera üzerinde yerleşir.
+3. MediaPipe yalnızca hedefe kol yaklaşmasını ve hızını destekleyici sinyal olarak kullanır; gerçek temas algılanmayacağı için otomatik puan yerine "hedefe ulaştın" geri bildirimi verir.
+4. Ekranın altında ve üstünde çalışan kişiye dair bilgi yer tutucu değil, kamera kadrajının ortası açık tutulur.
+
+Kararlar:
+- Kamera görünümü lapa modunda kapatılamaz; açılmazsa sentetik pad sahnesi son çare olarak kullanılmaz, kullanıcıya kamera hatası gösterilir.
+- "İsabet" kelimesi gerçek güç/temas ölçümü iddiası taşımadığı için kullanılmaz.
+- Kalibrasyon başlangıç noktası 2 metre ve göz hizasıdır; kesin mesafe vaat edilmez.
+
+## Kamera hata ve tasarım güçlendirmesi (13.12.2026)
+Plan:
+1. Kamera öncesi güvenli bağlam, izin, ön kamera erişimi ve MediaPipe modeli ayrı ayrı kontrol edilir.
+2. HTTPS değilse kullanıcıya teknik hata yerine kısa ve Türkçe servis gerekliliği açıklanır.
+3. Kamera, izin veya model hatasında antrenman başlatılmaz ya da açık hata kartı ile tekrar deneme sunulur.
+4. Lapa ekranı kamera kadrajının ortasını açık bırakan premium HUD, aktif pad ve sonuç geri bildirimiyle tasarlanır.
+
+Kararlar:
+- Kamera akışı `window.isSecureContext` ile kapatılır; HTTP yerel IP adresinde ön kamera açılmaz.
+- Model GPU ile başlayıp başarısız olursa CPU delegate ile tekrar denenir.
+- Model dosyası ilk kullanımda indirilmeli, sonra service worker `raunt-ai` önbelleğiyle çevrimdışına girebilir.
+
 
 ## 21.11.2026: Salon → ev köprüsü, unutma eğrisi, uyarlanan tempo, rakip saldırısı, teknik videosu
 

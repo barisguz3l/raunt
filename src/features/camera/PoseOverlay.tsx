@@ -40,19 +40,29 @@ export function PoseOverlay({ video, session, paused, elapsed, skeleton }: Props
     let alive = true
     let raf = 0
     let last = 0
+    let lastTs = 0
+    let aiStopped = false
     if (!video) return
     void loadPoseLandmarker()
       .then((lm) => {
         if (!alive) return
         setState('ready')
         const loop = (now: number) => {
-          if (!alive) return
+          if (!alive || aiStopped) return
           raf = requestAnimationFrame(loop)
           // ~20 kare/sn yeter; telefonu ısıtmasın
           if (paused || now - last < 50 || video.readyState < 2) return
           last = now
-          const pose = detect(lm, video, now)
-          if (pose) session.frame(elapsed(), pose)
+          lastTs = Math.max(now, lastTs + 16)
+          try {
+            const pose = detect(lm, video, lastTs)
+            if (pose) session.frame(elapsed(), pose)
+            else session.clearPose()
+          } catch {
+            aiStopped = true
+            cancelAnimationFrame(raf)
+            if (alive) setState('error')
+          }
         }
         raf = requestAnimationFrame(loop)
       })

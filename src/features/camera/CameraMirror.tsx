@@ -23,6 +23,9 @@ const c = tr.camera
 export function CameraMirror({ inRound, paused, ai, onError }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(true)
+  const [retry, setRetry] = useState(0)
+  const [ready, setReady] = useState(false)
   const [energy, setEnergy] = useState(0)
   const [still, setStill] = useState(false)
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -31,8 +34,19 @@ export function CameraMirror({ inRound, paused, ai, onError }: Props) {
   useEffect(() => {
     let stream: MediaStream | null = null
     let cancelled = false
+    setChecking(true)
+    setReady(false)
+    setError(null)
+    if (!window.isSecureContext) {
+      const msg = 'Kamera yalnızca HTTPS veya localhost üzerinden açılır.'
+      setError(msg)
+      setChecking(false)
+      onError?.(msg)
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       setError(c.unsupported)
+      setChecking(false)
       onError?.(c.unsupported)
       return
     }
@@ -46,20 +60,41 @@ export function CameraMirror({ inRound, paused, ai, onError }: Props) {
         stream = s
         if (video.current) {
           video.current.srcObject = s
-          void video.current.play().catch(() => undefined)
+          void video.current.play()
+            .then(() => {
+              setChecking(false)
+              setReady(true)
+            })
+            .catch(() => {
+              setChecking(false)
+              setReady(false)
+              s.getTracks().forEach((t) => t.stop())
+              if (video.current) video.current.srcObject = null
+              setError(c.failed)
+              onError?.(c.failed)
+            })
           setVideoEl(video.current)
         }
       })
-      .catch((e: Error) => {
-        const msg = e.name === 'NotAllowedError' ? c.denied : c.failed
+      .catch((e: DOMException | Error) => {
+        const name = 'name' in e ? e.name : ''
+        const msg =
+          name === 'NotAllowedError' || name === 'PermissionDeniedError'
+            ? c.denied
+            : name === 'NotReadableError' || name === 'AbortError'
+              ? c.inUse
+              : name === 'OverconstrainedError'
+                ? c.cameraUnavailable
+                : c.failed
         setError(msg)
+        setChecking(false)
         onError?.(msg)
       })
     return () => {
       cancelled = true
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [retry])
 
   // Hareket ölçer (saniyede ~8 kare)
   const stillSince = useRef<number | null>(null)
@@ -99,10 +134,30 @@ export function CameraMirror({ inRound, paused, ai, onError }: Props) {
   return (
     <>
       <video ref={video} className="mirror-video" playsInline muted autoPlay aria-hidden="true" />
+      {ready && !error && (
+        <div className="camera-hud" aria-hidden="true">
+          <span className="camera-hud-status"><i /> Kamera aktif</span>
+          <div className="camera-corners"><i /><i /><i /><i /></div>
+          <div className="camera-placement">
+            <span>OMUZLAR</span>
+            <span>ELLER</span>
+          </div>
+        </div>
+      )}
+      {checking && (
+        <div className="camera-boot" role="status">
+          <div className="camera-boot-ring" />
+          <strong>Kamera hazırlanıyor</strong>
+          <span>Ön kamera açılıyor ve izin kontrolü yapılıyor.</span>
+        </div>
+      )}
       {error && (
-        <p className="mirror-error" role="alert">
-          {error}
-        </p>
+        <div className="camera-error-card" role="alert">
+          <span className="camera-error-mark">!</span>
+          <strong>Kamera açılamadı</strong>
+          <p>{error}</p>
+          <button type="button" onClick={() => setRetry((n) => n + 1)}>Tekrar dene</button>
+        </div>
       )}
       {!error && (
         <div className="mirror-meter" aria-label={c.meter} role="meter" aria-valuenow={Math.round(energy * 100)} aria-valuemin={0} aria-valuemax={100}>

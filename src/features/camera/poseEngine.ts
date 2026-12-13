@@ -15,9 +15,12 @@ export function loadPoseLandmarker(): Promise<Landmarker> {
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
     const base = import.meta.env.BASE_URL
     const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe`)
+    const modelAssetPath = `${base}models/pose_landmarker_lite.task`
+    const model = await fetch(modelAssetPath, { cache: 'force-cache' })
+    if (!model.ok) throw new Error(`Pose modeli açılamadı (${model.status})`)
     const make = (delegate: 'GPU' | 'CPU') =>
       PoseLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: `${base}models/pose_landmarker_lite.task`, delegate },
+        baseOptions: { modelAssetPath, delegate },
         runningMode: 'VIDEO',
         numPoses: 1,
         minPoseDetectionConfidence: 0.5,

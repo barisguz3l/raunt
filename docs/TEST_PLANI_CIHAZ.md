@@ -4,6 +4,8 @@ Bilgisayarda doğrulanamayan, yalnızca gerçek iPhone'da denenebilen maddeler. 
 Cihaz: ____ · iOS sürümü: ____ · Tarih: ____
 
 ## Kurulum (M2)
+- [ ] Kamera yalnızca HTTPS üzerinden açılıyor.
+- [ ] HTTP yerel ağ adresinde teknik olmayan ve anlaşılır HTTPS uyarısı çıkıyor.
 - [ ] Safari'de adres açılıyor.
 - [ ] Paylaş › Ana Ekrana Ekle ile simge oluşuyor, simgeden tam ekran açılıyor.
 - [ ] Uçak modunda uygulama yine açılıyor (çevrimdışı).
